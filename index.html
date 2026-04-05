@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Passion Chainer – Building Creative Momentum</title>
+    <!-- SEO Best Practices -->
+    <meta name="description"
+        content="Build ridiculous but meaningful chain-reaction machines using passion-themed objects. Learn about cause-and-effect in personal projects while enjoying satisfying physics.">
+    <meta name="keywords" content="game, interactive, physics, education, creative tools, rube goldberg, passion">
+
+    <!-- Fonts & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Grotesk:wght@300;500;700&display=swap"
+        rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+    <style>
+        :root {
+            --bg-dark: #0f0c29;
+            --bg-gradient: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            --glass: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --accent-pink: #ff00cc;
+            --accent-blue: #3333ff;
+            --accent-green: #00ff88;
+            --accent-gold: #ffd700;
+            --text-light: #f0f0f0;
+            --text-muted: #b0b0b0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-light);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #app-container {
+            position: relative;
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+        }
+
+        header {
+            padding: 1.5rem 2rem;
+            background: rgba(15, 12, 41, 0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--glass-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 1.8rem;
+            font-weight: 800;
+            background: linear-gradient(to right, var(--accent-pink), var(--accent-blue));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -1px;
+        }
+
+        .subtitle {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-weight: 300;
+        }
+
+        /* Sidebar Palette */
+        .sidebar {
+            width: 280px;
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid var(--glass-border);
+            display: flex;
+            flex-direction: column;
+            padding: 2rem 1.5rem;
+            z-index: 50;
+            gap: 2rem;
+            overflow-y: auto;
+        }
+
+        .section-title {
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 2px;
+            color: var(--accent-blue);
+            margin-bottom: 1rem;
+            font-weight: 700;
+        }
+
+        .palette-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .item-card {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .item-card:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.15);
+            border-color: var(--accent-blue);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .item-card.active {
+            border-color: var(--accent-pink);
+            background: rgba(255, 0, 204, 0.1);
+        }
+
+        .item-icon {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .item-label {
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        /* Main Canvas Styling */
+        #game-view {
+            flex: 1;
+            position: relative;
+            background: radial-gradient(circle at center, rgba(48, 43, 99, 0.2) 0%, transparent 70%);
+            cursor: crosshair;
+        }
+
+        canvas {
+            display: block;
+        }
+
+        /* Insights Overlay */
+        #insight-container {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 350px;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            pointer-events: none;
+            z-index: 60;
+        }
+
+        .insight-card {
+            background: rgba(15, 12, 41, 0.9);
+            border-left: 4px solid var(--accent-blue);
+            padding: 1.2rem;
+            border-radius: 4px 12px 12px 4px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            transform: translateX(400px);
+            transition: transform 0.5s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+            backdrop-filter: blur(10px);
+        }
+
+        .insight-card.visible {
+            transform: translateX(0);
+        }
+
+        .insight-title {
+            color: var(--accent-blue);
+            font-weight: 700;
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .insight-text {
+            font-size: 0.85rem;
+            line-height: 1.5;
+            color: var(--text-light);
+        }
+
+        /* Bottom Controls */
+        .controls {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            padding: 0.8rem 2rem;
+            border-radius: 50px;
+            border: 1px solid var(--glass-border);
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            z-index: 100;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+        }
+
+        .btn {
+            background: transparent;
+            border: none;
+            color: var(--text-light);
+            cursor: pointer;
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 0.5rem 1rem;
+            border-radius: 25px;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--accent-blue);
+            color: white;
+            box-shadow: 0 0 15px rgba(51, 51, 255, 0.4);
+        }
+
+        .btn-primary:hover {
+            background: #4d4dff;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .tip {
+            position: absolute;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            pointer-events: none;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 0.5;
+            }
+
+            50% {
+                opacity: 1;
+            }
+        }
+
+        /* Particle Overlay */
+        #particles-js {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        #tutorial-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .tutorial-content {
+            max-width: 500px;
+            text-align: center;
+            padding: 3rem;
+            background: var(--bg-dark);
+            border: 1px solid var(--accent-blue);
+            border-radius: 24px;
+        }
+
+        .tutorial-icon {
+            font-size: 4rem;
+            margin-bottom: 2rem;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-20px);
+            }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--accent-blue);
+            border-radius: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="header-left">
+            <h1 class="logo">PASSION CHAINER</h1>
+            <p class="subtitle">Architecting Meaningful Momentum</p>
+        </div>
+        <div class="header-right">
+            <div id="stats" style="font-size: 0.8rem; text-align: right;">
+                <span style="color: var(--accent-pink)">CHAINS: <span id="chain-count">0</span></span><br>
+                <span id="force-level" style="color: var(--accent-green)">STABILITY: STEADY</span>
+            </div>
+            <div id="momentum-bar-container"
+                style="width: 200px; height: 10px; background: rgba(255,255,255,0.1); border-radius: 5px; margin-top: 10px; overflow: hidden; border: 1px solid var(--glass-border);">
+                <div id="momentum-fill"
+                    style="width: 0%; height: 100%; background: linear-gradient(90deg, var(--accent-blue), var(--accent-pink)); transition: width 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);">
+                </div>
+                <div
+                    style="font-size: 0.6rem; text-align: center; color: var(--text-muted); text-transform: uppercase; margin-top: 2px;">
+                    Creative Momentum</div>
+            </div>
+        </div>
+    </header>
+
+    <div id="app-container">
+        <aside class="sidebar">
+            <div>
+                <h3 class="section-title">Passion Palette</h3>
+                <div class="palette-grid">
+                    <div class="item-card active" data-type="book" title="Knowledge & Foundation">
+                        <div class="item-icon">📚</div>
+                        <div class="item-label">BOOKS</div>
+                    </div>
+                    <div class="item-card" data-type="music" title="Rhythm & Flow">
+                        <div class="item-icon">🎵</div>
+                        <div class="item-label">MUSIC</div>
+                    </div>
+                    <div class="item-card" data-type="code" title="Logic & Execution">
+                        <div class="item-icon">💻</div>
+                        <div class="item-label">CODE</div>
+                    </div>
+                    <div class="item-card" data-type="plant" title="Organic Growth">
+                        <div class="item-icon">🌿</div>
+                        <div class="item-label">PLANT</div>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <h3 class="section-title">Project Tools</h3>
+                <div class="palette-grid">
+                    <div class="item-card" data-type="lever" title="Multiplier Effect">
+                        <div class="item-icon">⚙️</div>
+                        <div class="item-label">GEAR</div>
+                    </div>
+                    <div class="item-card" data-type="portal" title="Connecting Spheres">
+                        <div class="item-icon">🌀</div>
+                        <div class="item-label">PORTAL</div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin-top: auto;">
+                <p style="font-size: 0.75rem; color: var(--text-muted); font-style: italic;">
+                    "In real life, one small act of passion triggers a sequence of growth."
+                </p>
+            </div>
+        </aside>
+
+        <main id="game-view">
+            <div id="insight-container"></div>
+            <div class="tip">Click anywhere to place the selected passion object</div>
+            <div id="canvas-container"></div>
+
+            <div class="controls">
+                <button class="btn btn-secondary" id="clear-btn">
+                    <span>🗑️</span> CLEAR
+                </button>
+                <button class="btn btn-primary" id="play-btn">
+                    <span>▶️</span> TRIGGER CHAIN
+                </button>
+                <button class="btn btn-secondary" id="reset-btn">
+                    <span>🔄</span> RESET
+                </button>
+                <div style="width: 1px; height: 30px; background: var(--glass-border);"></div>
+                <div class="zoom-controls" style="display: flex; gap: 0.5rem;">
+                    <button class="btn btn-secondary" id="zoom-out" style="padding: 0.3rem 0.6rem;">—</button>
+                    <button class="btn btn-secondary" id="zoom-in" style="padding: 0.3rem 0.6rem;">+</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="tutorial-overlay">
+        <div class="tutorial-content">
+            <div class="tutorial-icon">🏗️</div>
+            <h2 style="margin-bottom: 1rem; font-size: 2rem;">Build Your Passion Machine</h2>
+            <p style="margin-bottom: 2rem; line-height: 1.6; color: var(--text-muted);">
+                Assemble a Rube Goldberg machine using the tools of your passion. Watch how small inputs create massive
+                project outcomes.
+            </p>
+            <button class="btn btn-primary" id="start-btn"
+                style="padding: 1rem 3rem; width: 100%; font-size: 1.1rem; justify-content: center;">
+                BEGIN ARCHITECTING
+            </button>
+        </div>
+    </div>
+
+    <audio id="click-sfx" src="https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3"></audio>
+    <audio id="collision-sfx" src="https://assets.mixkit.co/active_storage/sfx/133/133-preview.mp3"></audio>
+
+    <script>
+        // Matter.js setup
+        const { Engine, Render, Runner, Bodies, Composite, Mouse, MouseConstraint, Events, Vector, Body } = Matter;
+
+        const engine = Engine.create();
+        const world = engine.world;
+
+        let canvasWidth = window.innerWidth - 280;
+        let canvasHeight = window.innerHeight - 80;
+
+        const render = Render.create({
+            element: document.getElementById('canvas-container'),
+            engine: engine,
+            options: {
+                width: canvasWidth,
+                height: canvasHeight,
+                wireframes: false,
+                background: 'transparent',
+                pixelRatio: window.devicePixelRatio
+            }
+        });
+
+        Render.run(render);
+        const runner = Runner.create();
+
+        // State
+        let selectedType = 'book';
+        let isRunning = false;
+        let chainsCount = 0;
+        let objects = [];
+        let initialPositions = []; // To reset simulation
+
+        // Assets Mapping
+        const objectStyles = {
+            book: {
+                color: '#4a90e2',
+                label: '📚',
+                width: 60,
+                height: 80,
+                options: { chamfer: { radius: 5 }, friction: 0.5, density: 0.01 },
+                insight: "Knowledge Input: Every reaction begins with a solid foundation of data."
+            },
+            music: {
+                color: '#f39c12',
+                label: '🎵',
+                radius: 25,
+                options: { restitution: 0.8, friction: 0.1, density: 0.005 },
+                insight: "Rhythm & Flow: Creative syncopation keeps the project moving forward."
+            },
+            code: {
+                color: '#2ecc71',
+                label: '💻',
+                width: 100,
+                height: 40,
+                options: { friction: 1, isStatic: false, density: 0.05 },
+                insight: "Logic Block: Rigid execution ensures that forces are directed correctly."
+            },
+            plant: {
+                color: '#27ae60',
+                label: '🌿',
+                width: 50,
+                height: 50,
+                options: { friction: 0.8, density: 0.008 },
+                insight: "Organic Growth: Projects naturally evolve when nurtured with feedback."
+            },
+            lever: {
+                color: '#7f8c8d',
+                label: '⚙️',
+                width: 150,
+                height: 15,
+                options: { isStatic: true, angle: Math.PI / 6 },
+                insight: "Leverage: Using existing tools to multiply your impact."
+            },
+            portal: {
+                color: '#9b59b6',
+                label: '🌀',
+                radius: 40,
+                options: { isSensor: true, isStatic: true },
+                insight: "Inter-disciplinary Portal: Connecting disparate ideas triggers innovation."
+            }
+        };
+
+        // Insights Data
+        const collisionInsights = [
+            { cond: ['book', 'plant'], text: "Reading fuels growth. Your input has triggered a developmental milestone!" },
+            { cond: ['music', 'code'], text: "Synchronized Logic. You've blended creativity with discipline." },
+            { cond: ['code', 'code'], text: "Structural Integrity. Linking modules builds a robust system architecture." },
+            { cond: ['plant', 'plant'], text: "Compounding Growth. Ecosystems thrive when resources are shared." },
+            { cond: ['book', 'book'], text: "Reference Chain. Building on established research accelerates discovery." },
+            { cond: ['music', 'music'], text: "Polyphonic Harmony. Multiple creative threads forming a symphony." },
+            { cond: ['portal', 'any'], text: "Paradigm Shift! Your project has transitioned to a new conceptual space." }
+        ];
+
+        const projectOutcomes = [
+            "A best-selling technical guide on recursive gardening.",
+            "A generative music engine that responds to plant growth.",
+            "A codebase so clean it reads like classic poetry.",
+            "A sustainable startup fueled by lo-fi beats and caffeine.",
+            "An AI that writes symphonies based on library data.",
+            "A community forest managed by smart-contracts."
+        ];
+
+        // Boundaries
+        const ground = Bodies.rectangle(canvasWidth / 2, canvasHeight + 30, canvasWidth, 60, { isStatic: true, render: { fillStyle: '#1a1a2e' } });
+        const leftWall = Bodies.rectangle(-30, canvasHeight / 2, 60, canvasHeight, { isStatic: true });
+        const rightWall = Bodies.rectangle(canvasWidth + 30, canvasHeight / 2, 60, canvasHeight, { isStatic: true });
+        Composite.add(world, [ground, leftWall, rightWall]);
+
+        // Interaction
+        const mouse = Mouse.create(render.canvas);
+        const mouseConstraint = MouseConstraint.create(engine, {
+            mouse: mouse,
+            constraint: {
+                stiffness: 0.2,
+                render: { visible: false }
+            }
+        });
+        Composite.add(world, mouseConstraint);
+        render.mouse = mouse;
+
+        // UI Handlers
+        document.querySelectorAll('.item-card').forEach(card => {
+            card.addEventListener('click', () => {
+                document.querySelectorAll('.item-card').forEach(c => c.classList.remove('active'));
+                card.classList.add('active');
+                selectedType = card.dataset.type;
+                playSfx('click-sfx');
+            });
+        });
+
+        document.getElementById('play-btn').addEventListener('click', () => {
+            if (!isRunning) {
+                // Save state
+                initialPositions = objects.map(obj => ({
+                    body: obj.body,
+                    pos: { ...obj.body.position },
+                    angle: obj.body.angle
+                }));
+
+                // Trigger - add a small initial force to the first object if none are moving
+                if (objects.length > 0) {
+                    Body.applyForce(objects[0].body, objects[0].body.position, { x: 0.05, y: -0.05 });
+                }
+
+                Runner.run(runner, engine);
+                isRunning = true;
+                document.getElementById('play-btn').innerHTML = '<span>⏸️</span> PAUSE CHAIN';
+                showInsight("Chain Initiated", "Watch how your choices resonate through the system.");
+            } else {
+                Runner.stop(runner);
+                isRunning = false;
+                document.getElementById('play-btn').innerHTML = '<span>▶️</span> RESUME CHAIN';
+            }
+        });
+
+        document.getElementById('reset-btn').addEventListener('click', () => {
+            Runner.stop(runner);
+            isRunning = false;
+            document.getElementById('play-btn').innerHTML = '<span>▶️</span> TRIGGER CHAIN';
+
+            initialPositions.forEach(item => {
+                Body.setPosition(item.body, item.pos);
+                Body.setAngle(item.body, item.angle);
+                Body.setVelocity(item.body, { x: 0, y: 0 });
+                Body.setAngularVelocity(item.body, 0);
+            });
+
+            // Re-render essentially
+            Engine.update(engine);
+        });
+
+        document.getElementById('clear-btn').addEventListener('click', () => {
+            objects.forEach(obj => Composite.remove(world, obj.body));
+            objects = [];
+            initialPositions = [];
+            chainsCount = 0;
+            updateStats();
+            playSfx('click-sfx');
+        });
+
+        document.getElementById('start-btn').addEventListener('click', () => {
+            gsap.to('#tutorial-overlay', {
+                opacity: 0, duration: 0.5, onComplete: () => {
+                    document.getElementById('tutorial-overlay').style.display = 'none';
+                }
+            });
+        });
+
+        // Click to place
+        render.canvas.addEventListener('mousedown', (e) => {
+            if (mouseConstraint.body) return; // Don't place if dragging
+            if (e.button !== 0) return;
+
+            const rect = render.canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            createObject(selectedType, x, y);
+        });
+
+        function createObject(type, x, y) {
+            const style = objectStyles[type];
+            let body;
+
+            if (style.radius) {
+                body = Bodies.circle(x, y, style.radius, {
+                    ...style.options,
+                    render: {
+                        fillStyle: style.color,
+                        sprite: null
+                    }
+                });
+            } else {
+                body = Bodies.rectangle(x, y, style.width, style.height, {
+                    ...style.options,
+                    render: {
+                        fillStyle: style.color,
+                    }
+                });
+            }
+
+            // Custom labels (done during render loop)
+            body.labelType = type;
+            body.labelEmoji = style.label;
+
+            Composite.add(world, body);
+            objects.push({ body, type });
+            playSfx('click-sfx');
+        }
+
+        // Custom Rendering for Labels
+        Events.on(render, 'afterRender', () => {
+            const context = render.context;
+            context.font = '24px Arial';
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+
+            objects.forEach(obj => {
+                const { x, y } = obj.body.position;
+                const angle = obj.body.angle;
+
+                context.save();
+                context.translate(x, y);
+                context.rotate(angle);
+                context.fillText(obj.body.labelEmoji, 0, 0);
+                context.restore();
+            });
+        });
+
+        // Collision Handling for Insights
+        let lastOutcomeTime = 0;
+        Events.on(engine, 'collisionStart', (event) => {
+            event.pairs.forEach(pair => {
+                const typeA = pair.bodyA.labelType;
+                const typeB = pair.bodyB.labelType;
+
+                if (typeA && typeB && isRunning) {
+                    chainsCount++;
+                    updateStats();
+                    checkSpecialInsights(typeA, typeB);
+                    playSfx('collision-sfx');
+
+                    // Spark effect
+                    if (pair.collision.supports && pair.collision.supports[0]) {
+                        createSparks(pair.collision.supports[0].x, pair.collision.supports[0].y, pair.bodyA.render.fillStyle);
+                    }
+                }
+            });
+        });
+
+        function createSparks(x, y, color) {
+            for (let i = 0; i < 5; i++) {
+                const spark = Bodies.circle(x, y, 2, {
+                    render: { fillStyle: color, opacity: 0.6 },
+                    frictionAir: 0.05,
+                    isSensor: true
+                });
+                Body.setVelocity(spark, {
+                    x: (Math.random() - 0.5) * 10,
+                    y: (Math.random() - 0.5) * 10
+                });
+                Composite.add(world, spark);
+                setTimeout(() => Composite.remove(world, spark), 500);
+            }
+        }
+
+        function checkSpecialInsights(a, b) {
+            const match = collisionInsights.find(i =>
+                (i.cond[0] === a && i.cond[1] === b) || (i.cond[0] === b && i.cond[1] === a)
+            );
+
+            if (match) {
+                showInsight("Synergy Detected", match.text);
+            } else if (Math.random() > 0.95) {
+                const style = objectStyles[a] || objectStyles[b];
+                showInsight("Observation", style.insight);
+            }
+
+            // Check for endgame outcome
+            if (chainsCount > 0 && chainsCount % 15 === 0 && Date.now() - lastOutcomeTime > 8000) {
+                lastOutcomeTime = Date.now();
+                const outcome = projectOutcomes[Math.floor(Math.random() * projectOutcomes.length)];
+                showInsight("PROJECT OUTPUT", `Your chain reaction has culminated in: <strong>${outcome}</strong>`);
+            }
+        }
+
+        function showInsight(title, text) {
+            const container = document.getElementById('insight-container');
+            const card = document.createElement('div');
+            card.className = 'insight-card';
+            card.innerHTML = `
+                <div class="insight-title">✨ ${title}</div>
+                <div class="insight-text">${text}</div>
+            `;
+            container.appendChild(card);
+
+            // Animate in
+            setTimeout(() => card.classList.add('visible'), 50);
+
+            // Remove after some time
+            setTimeout(() => {
+                card.classList.remove('visible');
+                setTimeout(() => card.remove(), 500);
+            }, 4000);
+        }
+
+        function updateStats() {
+            document.getElementById('chain-count').innerText = chainsCount;
+            const forceEl = document.getElementById('force-level');
+
+            // Momentum Bar Update
+            const momentumFill = document.getElementById('momentum-fill');
+            const progress = Math.min(100, (chainsCount / 50) * 100);
+            momentumFill.style.width = `${progress}%`;
+
+            if (chainsCount > 35) {
+                forceEl.innerText = "STABILITY: UNSTOPPABLE FLOW";
+                forceEl.style.color = 'var(--accent-pink)';
+            } else if (chainsCount > 20) {
+                forceEl.innerText = "STABILITY: CHAOTIC PROGRESS";
+                forceEl.style.color = 'var(--accent-gold)';
+            } else if (chainsCount > 5) {
+                forceEl.innerText = "STABILITY: STEADY MOMENTUM";
+                forceEl.style.color = 'var(--accent-blue)';
+            } else {
+                forceEl.innerText = "STABILITY: IDLE";
+                forceEl.style.color = 'var(--accent-muted)';
+            }
+        }
+
+        function playSfx(id) {
+            const sfx = document.getElementById(id);
+            sfx.currentTime = 0;
+            sfx.play().catch(() => { }); // Catch browser block
+        }
+
+        // Resize
+        window.addEventListener('resize', () => {
+            canvasWidth = window.innerWidth - 280;
+            canvasHeight = window.innerHeight - 80;
+            render.canvas.width = canvasWidth;
+            render.canvas.height = canvasHeight;
+
+            Body.setPosition(ground, { x: canvasWidth / 2, y: canvasHeight + 30 });
+            Body.setPosition(rightWall, { x: canvasWidth + 30, y: canvasHeight / 2 });
+        });
+
+        // Zoom Logic (Simple scaling)
+        let zoomScale = 1;
+        document.getElementById('zoom-in').addEventListener('click', () => {
+            zoomScale += 0.1;
+            render.canvas.style.transform = `scale(${zoomScale})`;
+        });
+        document.getElementById('zoom-out').addEventListener('click', () => {
+            zoomScale = Math.max(0.5, zoomScale - 0.1);
+            render.canvas.style.transform = `scale(${zoomScale})`;
+        });
+
+    </script>
+</body>
+
+</html>
